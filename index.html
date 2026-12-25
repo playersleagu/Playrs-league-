@@ -1,198 +1,263 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player League</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0c111b;color:#f5f6fa;font-family:Arial,sans-serif;padding:18px}
-main{max-width:850px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.logo{color:#edc45e;font-weight:900;letter-spacing:3px}
-.score{background:#202b3b;padding:12px;border-radius:12px;border:1px solid #45536a}
-.score b{color:#f4c65c;font-size:23px}
-.hero{padding:35px 0 20px;border-bottom:1px solid #303b4c}
-.hero small{color:#e8bd55;letter-spacing:3px}
-h1{font-size:38px;margin:9px 0}
-.muted{color:#9ba9bc;font-size:13px}
-.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-.pod{background:#1b2534;border:1px solid #39465a;border-radius:14px;text-align:center;padding:16px 5px}
-.pod.first{border-color:#d5ac4c;background:#30291d}
-.medal{font-size:28px}
-.pod b{display:block;margin:9px 0;font-size:13px}
-.gold{color:#f5c75e;font-weight:bold}
-h2{font-size:19px;margin:25px 0 10px}
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:550px}
-th,td{padding:14px 8px;border-bottom:1px solid #2b3545;text-align:center;font-size:13px}
-th{color:#9ba9bc;font-size:11px}
-td:nth-child(2),th:nth-child(2){text-align:left}
-button{border:0;border-radius:8px;padding:11px 14px;background:#eac15c;color:#171b24;font-weight:bold;cursor:pointer}
-input,select{width:100%;padding:11px;background:#202b3b;color:white;border:1px solid #48566c;border-radius:8px;margin:6px 0 12px}
-.panel{background:#192333;border:1px solid #344258;border-radius:14px;padding:16px;margin-top:18px}
-.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-label{font-size:12px;color:#bdc9d8}
-.hidden{display:none}
-button.secondary{background:#35465d;color:white}
-@media(max-width:480px){body{padding:12px}h1{font-size:30px}.pod{padding:12px 3px}.pod b{font-size:11px}.score{font-size:11px}}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{background:#191919;border-bottom:2px solid #d4af37;padding:20px}
+h1,h2{color:#e5bd45}
+h1{margin:0 0 15px}
+.score{display:flex;align-items:center;gap:15px;font-weight:bold}
+.score b{font-size:28px;color:#e5bd45}
+main{max-width:1100px;margin:auto;padding:16px}
+.podium{display:flex;gap:10px;margin:20px 0}
+.medal{flex:1;background:#222;border:1px solid #806922;border-radius:12px;padding:14px 5px;text-align:center}
+.medal strong{display:block;color:#e5bd45;margin:8px 0}
+.table{overflow-x:auto;border-radius:12px;border:1px solid #444}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{background:#d4af37;color:#111;padding:12px 7px}
+td{padding:12px 7px;border-bottom:1px solid #333;white-space:nowrap}
+tr:nth-child(even){background:#1c1c1c}
+.pts{color:#e5bd37;font-weight:bold}
+section{background:#1b1b1b;padding:16px;border-radius:12px;margin:20px 0}
+input,select,button{font-size:16px;padding:12px;border-radius:8px;border:1px solid #555}
+input,select{background:#292929;color:white;width:100%;margin:5px 0}
+button{background:#d4af37;color:#111;font-weight:bold;cursor:pointer;margin:5px 0}
+label{display:block;margin-top:10px}
+#error{color:#ff9999;white-space:pre-wrap}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
 <header>
-<div class="logo">⚽ PLAYER LEAGUE</div>
-<div class="score">TEAM 1 <b id="score1">0</b> : <b id="score2">0</b> TEAM 2</div>
+<h1>⚽ PLAYER LEAGUE</h1>
+<div class="score">
+<span>TEAM 1</span>
+<b id="s1">0</b> :
+<b id="s2">0</b>
+<span>TEAM 2</span>
+</div>
 </header>
 
-<section class="hero">
+<main>
 <small>SEASON 01</small>
-<h1>Leaderboard</h1>
-<div class="muted">14 Players · Official Rankings</div>
-</section>
+<h2>🏆 Leaderboard</h2>
+<div id="podium" class="podium"></div>
 
-<div class="podium" id="podium"></div>
-
-<h2>🏆 Player Rankings</h2>
-<div class="tablewrap">
+<div class="table">
 <table>
-<thead><tr><th>RANK</th><th>PLAYER</th><th>PTS</th><th>G</th><th>S</th><th>MP</th><th>DR</th><th>A</th></tr></thead>
-<tbody id="players"><tr><td colspan="8">Loading...</td></tr></tbody>
+<thead>
+<tr>
+<th>Rank</th><th>Player</th><th>PTS</th>
+<th>G</th><th>S</th><th>MP</th><th>DR</th><th>A</th>
+</tr>
+</thead>
+<tbody id="rows">
+<tr><td colspan="8">Loading...</td></tr>
+</tbody>
 </table>
 </div>
-<div class="muted" style="margin-top:12px">G Goals · S Saves · MP Matches · DR Dribbles · A Assists</div>
+<p>G Goals · S Saves · MP Matches · DR Dribbles · A Assists</p>
+<p id="error"></p>
 
-<div class="panel" id="loginPanel">
+<section>
 <h2>🔐 Admin Login</h2>
-<p class="muted">Only the league administrator can edit statistics.</p>
-<input id="email" type="email" placeholder="Admin email">
-<input id="password" type="password" placeholder="Password">
-<button id="login">Login</button>
-<p id="loginMessage" class="muted"></p>
-</div>
+<form id="login">
+<input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Password" required>
+<button type="submit">Login</button>
+</form>
 
-<div class="panel hidden" id="admin">
-<h2>⚙️ Admin Dashboard</h2>
-<p class="muted">Update player statistics</p>
-<label>Player</label>
-<select id="playerSelect"></select>
-<div class="fields">
-<label>Goals<input id="goals" type="number" min="0" value="0"></label>
-<label>Saves<input id="saves" type="number" min="0" value="0"></label>
-<label>Matches<input id="matches" type="number" min="0" value="0"></label>
-<label>Dribbles<input id="dribbles" type="number" min="0" value="0"></label>
-<label>Assists<input id="assists" type="number" min="0" value="0"></label>
+<div id="admin" hidden>
+<h3>Edit Statistics</h3>
+<select id="player"></select>
+<form id="stats">
+<div id="fields"></div>
+<button type="submit">Save Statistics</button>
+</form>
+<h3>Team Scores</h3>
+<label>Team 1</label>
+<input id="team1" type="number" min="0">
+<label>Team 2</label>
+<input id="team2" type="number" min="0">
+<button id="saveScores">Save Scores</button>
+<button id="logout">Logout</button>
 </div>
-<button id="saveStats">Save Statistics</button>
-<hr style="border-color:#344258;margin:20px 0">
-<h2>Team Scores</h2>
-<div class="fields">
-<label>Team 1<input id="edit1" type="number" min="0"></label>
-<label>Team 2<input id="edit2" type="number" min="0"></label>
-</div>
-<button id="saveScores">Update Score</button>
-<p id="adminMessage" class="muted"></p>
-<button class="secondary" id="logout">Logout</button>
-</div>
-<footer class="muted" style="text-align:center;padding:30px 0">PLAYER LEAGUE · SEASON 01</footer>
+<p id="message"></p>
+</section>
 </main>
 
 <script>
-const URL="https://gxhprsdyclbuyvjawane.supabase.co";
-const KEY="sb_publishable_5RlrXEZobAZF0LQVIDAzaQ_N_T9L2iP";
-const ADMIN_UID="c478f366-83f6-4df7-9244-2b1752e25b1b";
-const db=supabase.createClient(URL,KEY);
+const SUPABASE_URL =
+"https://gxhprsdyclbuyvjawane.supabase.co";
 
-const weights={goals:3,saves:1,matches:1,dribbles:1,assists:2};
-let isAdmin=false;
+const KEY =
+"sb_publishable_5RlrXEZobAZF0LQVIDAzaQ_N_T9L2iP";
 
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const points=p=>Object.keys(weights).reduce((sum,k)=>sum+(Number(p[k])||0)*weights[k],0);
+const ADMIN_UID =
+"c478f366-83f6-4df7-9244-2b1752e25b1b";
 
-async function loadPlayers(){
-const {data,error}=await db.from("players").select("*");
-if(error){$("players").innerHTML='<tr><td colspan="8">Could not load players</td></tr>';return;}
-data.sort((a,b)=>points(b)-points(a)||a.id-b.id);
-$("players").innerHTML=data.map((p,i)=>`<tr>
-<td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
-<td><b>${esc(p.name)}</b></td>
-<td class="gold">${points(p)}</td>
-<td>${p.goals}</td><td>${p.saves}</td><td>${p.matches}</td><td>${p.dribbles}</td><td>${p.assists}</td>
-</tr>`).join("");
-$("podium").innerHTML=data.slice(0,3).map((p,i)=>`<div class="pod ${i===0?'first':''}">
-<div class="medal">${['🥇','🥈','🥉'][i]}</div>
-<b>${esc(p.name)}</b><div class="gold">${points(p)} PTS</div>
-</div>`).join("");
-$("playerSelect").innerHTML=data.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+const db = supabase.createClient(SUPABASE_URL,KEY);
+const $ = id => document.getElementById(id);
+
+const stats = [
+["goals","Goals",3],
+["saves","Saves",1],
+["matches","Matches",1],
+["dribbles","Dribbles",1],
+["assists","Assists",2]
+];
+
+let players = [];
+
+function points(p){
+return stats.reduce((sum,[key,label,weight]) =>
+sum + Number(p[key]||0)*weight,0);
 }
 
-async function loadScores(){
-const {data,error}=await db.from("team_scores").select("*");
-if(error)return;
-for(const s of data){
-if(s.id===1){$("score1").textContent=s.score;$("edit1").value=s.score;}
-if(s.id===2){$("score2").textContent=s.score;$("edit2").value=s.score;}
+function cell(tr,value,cls){
+const td=document.createElement("td");
+td.textContent=value;
+if(cls) td.className=cls;
+tr.appendChild(td);
+}
+
+async function load(){
+try{
+const {data,error}=await db.from("players").select("*");
+if(error) throw error;
+
+players=(data||[]).sort((a,b)=>points(b)-points(a));
+
+$("rows").replaceChildren();
+$("podium").replaceChildren();
+
+players.forEach((p,i)=>{
+const tr=document.createElement("tr");
+cell(tr,i+1);
+cell(tr,p.name);
+cell(tr,points(p),"pts");
+["goals","saves","matches","dribbles","assists"]
+.forEach(k=>cell(tr,p[k]||0));
+$("rows").appendChild(tr);
+});
+
+players.slice(0,3).forEach((p,i)=>{
+const box=document.createElement("div");
+box.className="medal";
+box.textContent=["🥇","🥈","🥉"][i];
+const name=document.createElement("strong");
+name.textContent=p.name;
+box.appendChild(name);
+box.append(points(p)+" PTS");
+$("podium").appendChild(box);
+});
+
+const scores=await db.from("team_scores").select("*");
+if(scores.error) throw scores.error;
+(scores.data||[]).forEach(s=>{
+if(s.id==1) $("s1").textContent=s.score||0;
+if(s.id==2) $("s2").textContent=s.score||0;
+});
+
+$("error").textContent="";
+}catch(e){
+$("error").textContent="Load error: "+e.message;
 }
 }
 
 async function checkAdmin(){
 const {data}=await db.auth.getSession();
-const user=data.session?.user;
-isAdmin=!!user&&user.id===ADMIN_UID;
-$("admin").classList.toggle("hidden",!isAdmin);
-$("loginPanel").classList.toggle("hidden",isAdmin);
+const isAdmin=data.session?.user?.id===ADMIN_UID;
+$("admin").hidden=!isAdmin;
+$("login").hidden=isAdmin;
+if(isAdmin){
+$("player").replaceChildren();
+players.forEach(p=>{
+const opt=document.createElement("option");
+opt.value=p.id;
+opt.textContent=p.name;
+$("player").appendChild(opt);
+});
+showFields();
+}
 }
 
-$("login").onclick=async()=>{
-$("loginMessage").textContent="Signing in...";
-const {error}=await db.auth.signInWithPassword({
-email:$("email").value,password:$("password").value
+function showFields(){
+const p=players.find(x=>String(x.id)===$("player").value);
+$("fields").replaceChildren();
+if(!p)return;
+stats.forEach(([key,label])=>{
+const l=document.createElement("label");
+l.textContent=label;
+const input=document.createElement("input");
+input.type="number";
+input.min="0";
+input.required=true;
+input.id="field_"+key;
+input.value=p[key]||0;
+l.appendChild(input);
+$("fields").appendChild(l);
 });
-if(error){$("loginMessage").textContent=error.message;return;}
+}
+
+$("player").onchange=showFields;
+
+$("login").onsubmit=async e=>{
+e.preventDefault();
+const {error}=await db.auth.signInWithPassword({
+email:$("email").value,
+password:$("password").value
+});
+$("message").textContent=error?error.message:"";
+if(!error){
 await checkAdmin();
+}
+};
+
+$("stats").onsubmit=async e=>{
+e.preventDefault();
+const id=$("player").value;
+if(!id)return;
+const values={};
+stats.forEach(([key])=>{
+values[key]=Number($("field_"+key).value);
+});
+const {data,error}=await db.from("players")
+.update(values).eq("id",id).select();
+$("message").textContent=error?error.message:
+(data?.length?"Saved!":"Update not allowed");
+await load();
+};
+
+$("saveScores").onclick=async()=>{
+for(let i=1;i<=2;i++){
+const {data,error}=await db.from("team_scores")
+.update({score:Number($("team"+i).value)})
+.eq("id",i).select();
+if(error||!data?.length){
+$("message").textContent=error?.message||"Update not allowed";
+return;
+}
+}
+$("message").textContent="Scores saved!";
+await load();
 };
 
 $("logout").onclick=async()=>{
 await db.auth.signOut();
+location.reload();
+};
+
+(async()=>{
+await load();
 await checkAdmin();
-};
-
-$("saveStats").onclick=async()=>{
-if(!isAdmin)return;
-const id=Number($("playerSelect").value);
-const fields=Object.keys(weights);
-const values={};
-fields.forEach(k=>values[k]=Math.max(0,Math.floor(Number($(k).value)||0)));
-const {data:old,error:readError}=await db.from("players").select(fields.join(",")).eq("id",id).single();
-if(readError){$("adminMessage").textContent=readError.message;return;}
-fields.forEach(k=>values[k]+=Number(old[k]||0));
-const {error}=await db.from("players").update(values).eq("id",id);
-$("adminMessage").textContent=error?error.message:"Statistics saved!";
-if(!error){fields.forEach(k=>$(k).value=0);await loadPlayers();}
-};
-
-$("saveScores").onclick=async()=>{
-if(!isAdmin)return;
-for(const id of [1,2]){
-const score=Math.max(0,Math.floor(Number($("edit"+id).value)||0));
-const {error}=await db.from("team_scores").update({score}).eq("id",id);
-if(error){$("adminMessage").textContent=error.message;return;}
-}
-$("adminMessage").textContent="Team scores updated!";
-await loadScores();
-};
-
-db.auth.onAuthStateChange(()=>{setTimeout(checkAdmin,0)});
-async function start(){
-await checkAdmin();
-await loadPlayers();
-await loadScores();
-}
-start();
-setInterval(()=>{loadPlayers();loadScores()},10000);
+setInterval(load,15000);
+})();
 </script>
 </body>
 </html>
