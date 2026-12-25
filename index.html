@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player League</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c111b;color:#f5f6fa;font-family:Arial,sans-serif;padding:18px}
+main{max-width:850px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{color:#edc45e;font-weight:900;letter-spacing:3px}
+.score{background:#202b3b;padding:12px;border-radius:12px;border:1px solid #45536a}
+.score b{color:#f4c65c;font-size:23px}
+.hero{padding:35px 0 20px;border-bottom:1px solid #303b4c}
+.hero small{color:#e8bd55;letter-spacing:3px}
+h1{font-size:38px;margin:9px 0}
+.muted{color:#9ba9bc;font-size:13px}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.pod{background:#1b2534;border:1px solid #39465a;border-radius:14px;text-align:center;padding:16px 5px}
+.pod.first{border-color:#d5ac4c;background:#30291d}
+.medal{font-size:28px}
+.pod b{display:block;margin:9px 0;font-size:13px}
+.gold{color:#f5c75e;font-weight:bold}
+h2{font-size:19px;margin:25px 0 10px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:14px 8px;border-bottom:1px solid #2b3545;text-align:center;font-size:13px}
+th{color:#9ba9bc;font-size:11px}
+td:nth-child(2),th:nth-child(2){text-align:left}
+button{border:0;border-radius:8px;padding:11px 14px;background:#eac15c;color:#171b24;font-weight:bold;cursor:pointer}
+input,select{width:100%;padding:11px;background:#202b3b;color:white;border:1px solid #48566c;border-radius:8px;margin:6px 0 12px}
+.panel{background:#192333;border:1px solid #344258;border-radius:14px;padding:16px;margin-top:18px}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+label{font-size:12px;color:#bdc9d8}
+.hidden{display:none}
+button.secondary{background:#35465d;color:white}
+@media(max-width:480px){body{padding:12px}h1{font-size:30px}.pod{padding:12px 3px}.pod b{font-size:11px}.score{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">⚽ PLAYER LEAGUE</div>
+<div class="score">TEAM 1 <b id="score1">0</b> : <b id="score2">0</b> TEAM 2</div>
+</header>
+
+<section class="hero">
+<small>SEASON 01</small>
+<h1>Leaderboard</h1>
+<div class="muted">14 Players · Official Rankings</div>
+</section>
+
+<div class="podium" id="podium"></div>
+
+<h2>🏆 Player Rankings</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>RANK</th><th>PLAYER</th><th>PTS</th><th>G</th><th>S</th><th>MP</th><th>DR</th><th>A</th></tr></thead>
+<tbody id="players"><tr><td colspan="8">Loading...</td></tr></tbody>
+</table>
+</div>
+<div class="muted" style="margin-top:12px">G Goals · S Saves · MP Matches · DR Dribbles · A Assists</div>
+
+<div class="panel" id="loginPanel">
+<h2>🔐 Admin Login</h2>
+<p class="muted">Only the league administrator can edit statistics.</p>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
+<button id="login">Login</button>
+<p id="loginMessage" class="muted"></p>
+</div>
+
+<div class="panel hidden" id="admin">
+<h2>⚙️ Admin Dashboard</h2>
+<p class="muted">Update player statistics</p>
+<label>Player</label>
+<select id="playerSelect"></select>
+<div class="fields">
+<label>Goals<input id="goals" type="number" min="0" value="0"></label>
+<label>Saves<input id="saves" type="number" min="0" value="0"></label>
+<label>Matches<input id="matches" type="number" min="0" value="0"></label>
+<label>Dribbles<input id="dribbles" type="number" min="0" value="0"></label>
+<label>Assists<input id="assists" type="number" min="0" value="0"></label>
+</div>
+<button id="saveStats">Save Statistics</button>
+<hr style="border-color:#344258;margin:20px 0">
+<h2>Team Scores</h2>
+<div class="fields">
+<label>Team 1<input id="edit1" type="number" min="0"></label>
+<label>Team 2<input id="edit2" type="number" min="0"></label>
+</div>
+<button id="saveScores">Update Score</button>
+<p id="adminMessage" class="muted"></p>
+<button class="secondary" id="logout">Logout</button>
+</div>
+<footer class="muted" style="text-align:center;padding:30px 0">PLAYER LEAGUE · SEASON 01</footer>
+</main>
+
+<script>
+const URL="https://gxhprsdyclbuyvjawane.supabase.co";
+const KEY="sb_publishable_5RlrXEZobAZF0LQVIDAzaQ_N_T9L2iP";
+const ADMIN_UID="c478f366-83f6-4df7-9244-2b1752e25b1b";
+const db=supabase.createClient(URL,KEY);
+
+const weights={goals:3,saves:1,matches:1,dribbles:1,assists:2};
+let isAdmin=false;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const points=p=>Object.keys(weights).reduce((sum,k)=>sum+(Number(p[k])||0)*weights[k],0);
+
+async function loadPlayers(){
+const {data,error}=await db.from("players").select("*");
+if(error){$("players").innerHTML='<tr><td colspan="8">Could not load players</td></tr>';return;}
+data.sort((a,b)=>points(b)-points(a)||a.id-b.id);
+$("players").innerHTML=data.map((p,i)=>`<tr>
+<td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+<td><b>${esc(p.name)}</b></td>
+<td class="gold">${points(p)}</td>
+<td>${p.goals}</td><td>${p.saves}</td><td>${p.matches}</td><td>${p.dribbles}</td><td>${p.assists}</td>
+</tr>`).join("");
+$("podium").innerHTML=data.slice(0,3).map((p,i)=>`<div class="pod ${i===0?'first':''}">
+<div class="medal">${['🥇','🥈','🥉'][i]}</div>
+<b>${esc(p.name)}</b><div class="gold">${points(p)} PTS</div>
+</div>`).join("");
+$("playerSelect").innerHTML=data.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+}
+
+async function loadScores(){
+const {data,error}=await db.from("team_scores").select("*");
+if(error)return;
+for(const s of data){
+if(s.id===1){$("score1").textContent=s.score;$("edit1").value=s.score;}
+if(s.id===2){$("score2").textContent=s.score;$("edit2").value=s.score;}
+}
+}
+
+async function checkAdmin(){
+const {data}=await db.auth.getSession();
+const user=data.session?.user;
+isAdmin=!!user&&user.id===ADMIN_UID;
+$("admin").classList.toggle("hidden",!isAdmin);
+$("loginPanel").classList.toggle("hidden",isAdmin);
+}
+
+$("login").onclick=async()=>{
+$("loginMessage").textContent="Signing in...";
+const {error}=await db.auth.signInWithPassword({
+email:$("email").value,password:$("password").value
+});
+if(error){$("loginMessage").textContent=error.message;return;}
+await checkAdmin();
+};
+
+$("logout").onclick=async()=>{
+await db.auth.signOut();
+await checkAdmin();
+};
+
+$("saveStats").onclick=async()=>{
+if(!isAdmin)return;
+const id=Number($("playerSelect").value);
+const fields=Object.keys(weights);
+const values={};
+fields.forEach(k=>values[k]=Math.max(0,Math.floor(Number($(k).value)||0)));
+const {data:old,error:readError}=await db.from("players").select(fields.join(",")).eq("id",id).single();
+if(readError){$("adminMessage").textContent=readError.message;return;}
+fields.forEach(k=>values[k]+=Number(old[k]||0));
+const {error}=await db.from("players").update(values).eq("id",id);
+$("adminMessage").textContent=error?error.message:"Statistics saved!";
+if(!error){fields.forEach(k=>$(k).value=0);await loadPlayers();}
+};
+
+$("saveScores").onclick=async()=>{
+if(!isAdmin)return;
+for(const id of [1,2]){
+const score=Math.max(0,Math.floor(Number($("edit"+id).value)||0));
+const {error}=await db.from("team_scores").update({score}).eq("id",id);
+if(error){$("adminMessage").textContent=error.message;return;}
+}
+$("adminMessage").textContent="Team scores updated!";
+await loadScores();
+};
+
+db.auth.onAuthStateChange(()=>{setTimeout(checkAdmin,0)});
+async function start(){
+await checkAdmin();
+await loadPlayers();
+await loadScores();
+}
+start();
+setInterval(()=>{loadPlayers();loadScores()},10000);
+</script>
+</body>
+</html>
