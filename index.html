@@ -1,263 +1,280 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Player League</title>
+<title>Player League | Market</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{--bg:#080d12;--panel:#111a22;--line:#23313c;--muted:#8394a2;--green:#00d395;--red:#ff5263;--gold:#f3c969}
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
-header{background:#191919;border-bottom:2px solid #d4af37;padding:20px}
-h1,h2{color:#e5bd45}
-h1{margin:0 0 15px}
-.score{display:flex;align-items:center;gap:15px;font-weight:bold}
-.score b{font-size:28px;color:#e5bd45}
-main{max-width:1100px;margin:auto;padding:16px}
-.podium{display:flex;gap:10px;margin:20px 0}
-.medal{flex:1;background:#222;border:1px solid #806922;border-radius:12px;padding:14px 5px;text-align:center}
-.medal strong{display:block;color:#e5bd45;margin:8px 0}
-.table{overflow-x:auto;border-radius:12px;border:1px solid #444}
-table{width:100%;border-collapse:collapse;text-align:center}
-th{background:#d4af37;color:#111;padding:12px 7px}
-td{padding:12px 7px;border-bottom:1px solid #333;white-space:nowrap}
-tr:nth-child(even){background:#1c1c1c}
-.pts{color:#e5bd37;font-weight:bold}
-section{background:#1b1b1b;padding:16px;border-radius:12px;margin:20px 0}
-input,select,button{font-size:16px;padding:12px;border-radius:8px;border:1px solid #555}
-input,select{background:#292929;color:white;width:100%;margin:5px 0}
-button{background:#d4af37;color:#111;font-weight:bold;cursor:pointer;margin:5px 0}
-label{display:block;margin-top:10px}
-#error{color:#ff9999;white-space:pre-wrap}
+body{margin:0;background:var(--bg);color:#edf4f7;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#0c141b;border-bottom:1px solid var(--line)}
+.head{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;letter-spacing:2px;margin:0;color:white}
+.live{color:var(--green);font-size:11px;letter-spacing:1px}
+main{max-width:1100px;margin:auto;padding:18px}
+.eyebrow{color:var(--muted);font-size:11px;letter-spacing:2px}
+.scorebox,.panel,.player-card,.market-card{background:var(--panel);border:1px solid var(--line);border-radius:15px}
+.scorebox{padding:17px;display:flex;justify-content:center;align-items:center;gap:22px;margin:16px 0}
+.scorebox b{font-size:30px;color:var(--green)}
+.scorebox span{font-size:12px;color:var(--muted)}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:26px 0 13px}
+h2{font-size:17px;margin:0}
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.market-card{padding:16px;cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.market-card:hover{transform:translateY(-4px);border-color:#526575}
+.market-card:active{transform:scale(.98)}
+.rank{font-size:11px;color:var(--muted)}
+.player-name{font-size:18px;font-weight:bold;margin:12px 0}
+.market-value{font-size:27px;font-weight:bold}
+.change{font-size:12px;margin-top:6px;font-weight:bold}
+.up{color:var(--green)}.down{color:var(--red)}
+.spark{height:42px;width:100%;margin-top:14px}
+.spark polyline{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.market-card.up{border-top:2px solid var(--green)}
+.market-card.down{border-top:2px solid var(--red)}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.medal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 5px;text-align:center;font-size:12px}
+.medal strong{display:block;margin:9px 0;color:var(--gold)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;text-align:center;min-width:620px}
+th{background:#18242e;color:#a9bac5;font-size:11px;padding:13px 7px}
+td{padding:13px 7px;border-top:1px solid var(--line);font-size:13px}
+tr{cursor:pointer}tbody tr:hover{background:#1b2933}
+.pts{color:var(--gold);font-weight:bold}
+.panel{padding:17px;margin:20px 0}
+input,select,button{font-size:15px;padding:12px;border-radius:9px;border:1px solid #344653}
+input,select{background:#0a1219;color:white;width:100%;margin:5px 0}
+button{background:#00b985;color:#00150f;font-weight:bold;cursor:pointer;margin:5px 0}
+label{display:block;margin-top:10px;color:#b8c7d0;font-size:13px}
+#error{color:#ff8490;white-space:pre-wrap}
 [hidden]{display:none!important}
+#details{position:fixed;inset:0;background:#000b;z-index:5;display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(8px)}
+#details.show{display:flex}
+.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#101a23;border:1px solid #30414e;border-radius:20px;padding:20px;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.close{background:#273640;color:white}
+.rating{display:flex;align-items:center;gap:18px;margin:22px 0}
+.circle{width:105px;height:105px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--tone) var(--deg),#26343e 0);position:relative}
+.circle:before{content:"";position:absolute;inset:7px;background:#101a23;border-radius:50%}
+.circle strong{z-index:1;font-size:27px}
+.rating-info{flex:1}
+.rating-info small{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.metric{background:#17232d;border-radius:10px;padding:13px}
+.metric small{color:var(--muted);font-size:11px}
+.metric b{display:block;font-size:20px;margin-top:7px}
+.chart{height:145px;display:flex;align-items:end;gap:12px;padding:15px 5px 0;border-bottom:1px solid #344653}
+.bar-wrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px}
+.bar{width:65%;min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(#00d395,#087c66);transition:height .5s}
+.bar-wrap small{font-size:10px;color:var(--muted)}
+.chart-note{color:var(--muted);font-size:11px;margin-top:10px}
+@media(max-width:480px){main{padding:13px}.podium{gap:6px}.medal{font-size:11px}.market-grid{grid-template-columns:1fr 1fr}.market-card{padding:12px}.market-value{font-size:22px}.player-name{font-size:15px}.metrics{gap:6px}.metric{padding:10px}.metric b{font-size:17px}}
 </style>
 </head>
 <body>
-<header>
-<h1>⚽ PLAYER LEAGUE</h1>
-<div class="score">
-<span>TEAM 1</span>
-<b id="s1">0</b> :
-<b id="s2">0</b>
-<span>TEAM 2</span>
-</div>
-</header>
-
+<header><div class="head">
+<h1>⚽ PLAYER LEAGUE</h1><span class="live">● LIVE MARKET</span>
+</div></header>
 <main>
-<small>SEASON 01</small>
-<h2>🏆 Leaderboard</h2>
+<div class="eyebrow">SEASON 01 / LEAGUE MARKET</div>
+<div class="scorebox">
+<div><span>TEAM 1</span><br><b id="s1">0</b></div>
+<span>VS</span>
+<div><span>TEAM 2</span><br><b id="s2">0</b></div>
+</div>
+
+<div class="section-title"><h2>PLAYER MARKET</h2><span class="eyebrow">PERFORMANCE INDEX</span></div>
+<div id="market" class="market-grid"></div>
+
+<div class="section-title"><h2>TOP 3 PLAYERS</h2><span class="eyebrow">LEADERBOARD</span></div>
 <div id="podium" class="podium"></div>
 
-<div class="table">
-<table>
-<thead>
-<tr>
-<th>Rank</th><th>Player</th><th>PTS</th>
-<th>G</th><th>S</th><th>MP</th><th>DR</th><th>A</th>
-</tr>
-</thead>
-<tbody id="rows">
-<tr><td colspan="8">Loading...</td></tr>
-</tbody>
-</table>
-</div>
-<p>G Goals · S Saves · MP Matches · DR Dribbles · A Assists</p>
+<div class="section-title"><h2>ALL PLAYERS</h2><span class="eyebrow">LIVE RANKING</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>RANK</th><th>PLAYER</th><th>PTS</th><th>GOALS</th><th>SAVES</th><th>MATCHES</th><th>ASSISTS</th></tr></thead>
+<tbody id="rows"><tr><td colspan="7">Loading...</td></tr></tbody>
+</table></div>
+<p class="eyebrow">G Goals · S Saves · MP Matches · DR Dribbles · A Assists</p>
 <p id="error"></p>
 
-<section>
-<h2>🔐 Admin Login</h2>
+<section class="panel">
+<h2>🔐 ADMIN LOGIN</h2>
 <form id="login">
 <input id="email" type="email" placeholder="Email" required>
 <input id="password" type="password" placeholder="Password" required>
-<button type="submit">Login</button>
+<button type="submit">LOGIN</button>
 </form>
-
 <div id="admin" hidden>
 <h3>Edit Statistics</h3>
 <select id="player"></select>
-<form id="stats">
-<div id="fields"></div>
-<button type="submit">Save Statistics</button>
-</form>
+<form id="stats"><div id="fields"></div><button type="submit">SAVE STATISTICS</button></form>
 <h3>Team Scores</h3>
-<label>Team 1</label>
-<input id="team1" type="number" min="0">
-<label>Team 2</label>
-<input id="team2" type="number" min="0">
-<button id="saveScores">Save Scores</button>
-<button id="logout">Logout</button>
+<label>Team 1</label><input id="team1" type="number" min="0">
+<label>Team 2</label><input id="team2" type="number" min="0">
+<button id="saveScores">SAVE SCORES</button>
+<button id="logout" class="close">LOGOUT</button>
 </div>
 <p id="message"></p>
 </section>
 </main>
 
+<div id="details" onclick="if(event.target===this)closeDetails()">
+<div class="modal">
+<div class="modal-head"><span class="eyebrow">PLAYER PERFORMANCE</span><button class="close" onclick="closeDetails()">✕</button></div>
+<h2 id="dName" style="font-size:25px;margin-top:15px"></h2>
+<div class="rating">
+<div class="circle" id="circle"><strong id="dRating">0</strong></div>
+<div class="rating-info"><b id="dStatus"></b><br><small>Performance index / 100</small><p id="dChange" class="change"></p></div>
+</div>
+<div class="metrics" id="metrics"></div>
+<div class="section-title"><h2>STATISTICS CHART</h2><span class="eyebrow">CURRENT TOTALS</span></div>
+<div class="chart" id="chart"></div>
+<p class="chart-note">Bars show the player's current statistics, not historical match-by-match changes.</p>
+</div></div>
+
 <script>
-const SUPABASE_URL =
-"https://gxhprsdyclbuyvjawane.supabase.co";
-
-const KEY =
-"sb_publishable_5RlrXEZobAZF0LQVIDAzaQ_N_T9L2iP";
-
-const ADMIN_UID =
-"c478f366-83f6-4df7-9244-2b1752e25b1b";
-
-const db = supabase.createClient(SUPABASE_URL,KEY);
-const $ = id => document.getElementById(id);
-
-const stats = [
-["goals","Goals",3],
-["saves","Saves",1],
-["matches","Matches",1],
-["dribbles","Dribbles",1],
+const SUPABASE_URL="https://gxhprsdyclbuyvjawane.supabase.co";
+const KEY="sb_publishable_5RlrXEZobAZF0LQVIDAzaQ_N_T9L2iP";
+const ADMIN_UID="c478f366-83f6-4df7-9244-2b1752e25b1b";
+const db=supabase.createClient(SUPABASE_URL,KEY);
+const $=id=>document.getElementById(id);
+const stats=[
+["goals","Goals",3],["saves","Saves",1],
+["matches","Matches",1],["dribbles","Dribbles",1],
 ["assists","Assists",2]
 ];
-
-let players = [];
+let players=[];
 
 function points(p){
-return stats.reduce((sum,[key,label,weight]) =>
-sum + Number(p[key]||0)*weight,0);
+return stats.reduce((sum,[key,label,weight])=>sum+Number(p[key]||0)*weight,0);
 }
-
+function rating(p){
+const perMatch=points(p)/Math.max(1,Number(p.matches||0));
+return Math.min(99,Math.round(perMatch*8+Number(p.matches||0)*.5));
+}
+function avgRating(){
+return players.length?players.reduce((s,p)=>s+rating(p),0)/players.length:0;
+}
+function trend(p){
+return rating(p)>=avgRating()? "up":"down";
+}
+function makeSpark(type){
+const color=type==="up"?"#00d395":"#ff5263";
+return `<svg class="spark" viewBox="0 0 180 42" preserveAspectRatio="none" style="color:${color}">
+<polyline points="${type==="up"?"0,34 25,29 50,32 75,19 100,23 125,12 150,15 180,4":"0,5 25,12 50,9 75,22 100,17 125,29 150,26 180,38"}"/></svg>`;
+}
+function openDetails(id){
+const p=players.find(x=>String(x.id)===String(id));if(!p)return;
+const r=rating(p),type=trend(p),color=type==="up"?"#00d395":"#ff5263";
+$("dName").textContent=p.name;
+$("dRating").textContent=r;
+$("circle").style.setProperty("--tone",color);
+$("circle").style.setProperty("--deg",(r/100*360)+"deg");
+$("dStatus").textContent=type==="up"?"ABOVE LEAGUE AVERAGE":"BELOW LEAGUE AVERAGE";
+$("dStatus").style.color=color;
+$("dChange").textContent=type==="up"?"▲ Above league average":"▼ Below league average";
+$("dChange").style.color=color;
+$("metrics").innerHTML=[
+["POINTS",points(p)],["GOALS",p.goals||0],["ASSISTS",p.assists||0],
+["SAVES",p.saves||0],["MATCHES",p.matches||0],["DRIBBLES",p.dribbles||0]
+].map(([k,v])=>`<div class="metric"><small>${k}</small><b>${v}</b></div>`).join("");
+const items=[["GOALS",p.goals],["ASSISTS",p.assists],["SAVES",p.saves],["DRIBBLES",p.dribbles],["MATCHES",p.matches]];
+const max=Math.max(1,...items.map(x=>Number(x[1]||0)));
+$("chart").innerHTML=items.map(([name,value])=>`<div class="bar-wrap"><div class="bar" style="height:${Math.max(3,Number(value||0)/max*100)}%"></div><small>${name}</small></div>`).join("");
+$("details").classList.add("show");
+}
+function closeDetails(){$("details").classList.remove("show")}
 function cell(tr,value,cls){
-const td=document.createElement("td");
-td.textContent=value;
-if(cls) td.className=cls;
-tr.appendChild(td);
+const td=document.createElement("td");td.textContent=value;if(cls)td.className=cls;tr.appendChild(td);
 }
-
 async function load(){
 try{
 const {data,error}=await db.from("players").select("*");
-if(error) throw error;
-
+if(error)throw error;
 players=(data||[]).sort((a,b)=>points(b)-points(a));
-
-$("rows").replaceChildren();
-$("podium").replaceChildren();
-
+$("market").replaceChildren();
 players.forEach((p,i)=>{
-const tr=document.createElement("tr");
-cell(tr,i+1);
-cell(tr,p.name);
-cell(tr,points(p),"pts");
-["goals","saves","matches","dribbles","assists"]
-.forEach(k=>cell(tr,p[k]||0));
+const type=trend(p);
+const card=document.createElement("div");
+card.className="market-card "+type;
+card.onclick=()=>openDetails(p.id);
+card.innerHTML=`<div class="rank">#${i+1} / PLAYER</div>
+<div class="player-name">${p.name}</div>
+<div class="market-value">${rating(p)} <span style="font-size:12px;color:#8295a2">/100</span></div>
+<div class="change ${type}">${type==="up"?"▲ ABOVE AVG":"▼ BELOW AVG"} · ${points(p)} PTS</div>
+${makeSpark(type)}`;
+$("market").appendChild(card);
+});
+$("rows").replaceChildren();
+players.forEach((p,i)=>{
+const tr=document.createElement("tr");tr.onclick=()=>openDetails(p.id);
+cell(tr,i+1);cell(tr,p.name);cell(tr,points(p),"pts");
+["goals","saves","matches","dribbles","assists"].forEach(k=>cell(tr,p[k]||0));
 $("rows").appendChild(tr);
 });
-
+$("podium").replaceChildren();
 players.slice(0,3).forEach((p,i)=>{
-const box=document.createElement("div");
-box.className="medal";
-box.textContent=["🥇","🥈","🥉"][i];
-const name=document.createElement("strong");
-name.textContent=p.name;
-box.appendChild(name);
-box.append(points(p)+" PTS");
+const box=document.createElement("div");box.className="medal";
+box.innerHTML=`${["🥇","🥈","🥉"][i]}<strong>${p.name}</strong>${points(p)} PTS`;
 $("podium").appendChild(box);
 });
-
 const scores=await db.from("team_scores").select("*");
-if(scores.error) throw scores.error;
+if(scores.error)throw scores.error;
 (scores.data||[]).forEach(s=>{
-if(s.id==1) $("s1").textContent=s.score||0;
-if(s.id==2) $("s2").textContent=s.score||0;
+if(s.id==1)$("s1").textContent=s.score||0;
+if(s.id==2)$("s2").textContent=s.score||0;
 });
-
 $("error").textContent="";
-}catch(e){
-$("error").textContent="Load error: "+e.message;
+}catch(e){$("error").textContent="Load error: "+e.message}
 }
-}
-
 async function checkAdmin(){
 const {data}=await db.auth.getSession();
 const isAdmin=data.session?.user?.id===ADMIN_UID;
-$("admin").hidden=!isAdmin;
-$("login").hidden=isAdmin;
+$("admin").hidden=!isAdmin;$("login").hidden=isAdmin;
 if(isAdmin){
 $("player").replaceChildren();
 players.forEach(p=>{
-const opt=document.createElement("option");
-opt.value=p.id;
-opt.textContent=p.name;
-$("player").appendChild(opt);
+const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name;$("player").appendChild(opt);
 });
 showFields();
 }
 }
-
 function showFields(){
 const p=players.find(x=>String(x.id)===$("player").value);
-$("fields").replaceChildren();
-if(!p)return;
+$("fields").replaceChildren();if(!p)return;
 stats.forEach(([key,label])=>{
-const l=document.createElement("label");
-l.textContent=label;
-const input=document.createElement("input");
-input.type="number";
-input.min="0";
-input.required=true;
-input.id="field_"+key;
-input.value=p[key]||0;
-l.appendChild(input);
-$("fields").appendChild(l);
+const l=document.createElement("label");l.textContent=label;
+const input=document.createElement("input");input.type="number";input.min="0";input.required=true;input.id="field_"+key;input.value=p[key]||0;
+l.appendChild(input);$("fields").appendChild(l);
 });
 }
-
 $("player").onchange=showFields;
-
 $("login").onsubmit=async e=>{
 e.preventDefault();
-const {error}=await db.auth.signInWithPassword({
-email:$("email").value,
-password:$("password").value
-});
+const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
 $("message").textContent=error?error.message:"";
-if(!error){
-await checkAdmin();
-}
+if(!error)await checkAdmin();
 };
-
 $("stats").onsubmit=async e=>{
-e.preventDefault();
-const id=$("player").value;
-if(!id)return;
-const values={};
-stats.forEach(([key])=>{
-values[key]=Number($("field_"+key).value);
-});
-const {data,error}=await db.from("players")
-.update(values).eq("id",id).select();
-$("message").textContent=error?error.message:
-(data?.length?"Saved!":"Update not allowed");
-await load();
+e.preventDefault();const id=$("player").value;if(!id)return;
+const values={};stats.forEach(([key])=>values[key]=Number($("field_"+key).value));
+const {data,error}=await db.from("players").update(values).eq("id",id).select();
+$("message").textContent=error?error.message:(data?.length?"Saved!":"Update not allowed");
+await load();await checkAdmin();
 };
-
 $("saveScores").onclick=async()=>{
 for(let i=1;i<=2;i++){
-const {data,error}=await db.from("team_scores")
-.update({score:Number($("team"+i).value)})
-.eq("id",i).select();
-if(error||!data?.length){
-$("message").textContent=error?.message||"Update not allowed";
-return;
+const {data,error}=await db.from("team_scores").update({score:Number($("team"+i).value)}).eq("id",i).select();
+if(error||!data?.length){$("message").textContent=error?.message||"Update not allowed";return;}
 }
-}
-$("message").textContent="Scores saved!";
-await load();
+$("message").textContent="Scores saved!";await load();
 };
-
-$("logout").onclick=async()=>{
-await db.auth.signOut();
-location.reload();
-};
-
-(async()=>{
-await load();
-await checkAdmin();
-setInterval(load,15000);
-})();
+$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
+(async()=>{await load();await checkAdmin();setInterval(load,15000)})();
 </script>
 </body>
 </html>
